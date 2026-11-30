@@ -51,12 +51,12 @@ jobs:
       - name: JReleaser Assembly - Test Standalone
         run: |
           # Test 
-          ./target/jreleaser/assemble/cucumber-messages-standalone/jlink/work-linux-x86_64/cucumber-messages-*-linux-x86_64/bin/cucumber-messages --help
-          ./target/jreleaser/assemble/cucumber-messages-standalone/jlink/work-linux-x86_64/cucumber-messages-*-linux-x86_64/bin/cucumber-messages pretty ../testdata/compatibility-kit/src/minimal.ndjson
+          ./target/jreleaser/assemble/gherkin-standalone/jlink/work-linux-x86_64/gherkin-*-linux-x86_64/bin/gherkin --help
+          ./target/jreleaser/assemble/gherkin-standalone/jlink/work-linux-x86_64/gherkin-*-linux-x86_64/bin/gherkin pretty ../testdata/compatibility-kit/src/minimal.ndjson
         working-directory: java
 
       - name: JReleaser Assembly - Test Java Binary
         run: |
-          ./target/jreleaser/assemble/cucumber-messages/java-archive/work/cucumber-messages-*-SNAPSHOT/bin/cucumber-messages --help
-          ./target/jreleaser/assemble/cucumber-messages/java-archive/work/cucumber-messages-*-SNAPSHOT/bin/cucumber-messages pretty ../testdata/compatibility-kit/src/minimal.ndjson
+          ./target/jreleaser/assemble/gherkin/java-archive/work/gherkin-*-SNAPSHOT/bin/gherkin --help
+          ./target/jreleaser/assemble/gherkin/java-archive/work/gherkin-*-SNAPSHOT/bin/gherkin pretty ../testdata/compatibility-kit/src/minimal.ndjson
         working-directory: java

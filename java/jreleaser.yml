@@ -1,11 +1,7 @@
 project:
-  name: Cucumber Messages CLI
+  name: Gherkin CLI
   longDescription: |
-    Cucumber can output test results in newline delimited json format. This
-    format can then be transformed into different reports. 
-
-    This tool supports the conversion of cucumber messages into cucumber-json,
-    html, junit-xml and testng-xml reports.
+    Commandline interface to work with Gherkin documents
 
   icons:
     - url: https://cucumber.io/img/logo.svg
