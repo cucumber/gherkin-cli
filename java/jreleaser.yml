@@ -17,8 +17,8 @@ project:
     homepage: https://cucumber.io
     contact: https://cucumber.io/community
     donation: https://opencollective.com/cucumber
-    bugTracker: https://github.com/cucumber/messages-cli
-    vcsBrowser: https://github.com/cucumber/messages-cli
+    bugTracker: https://github.com/cucumber/gherkin-cli
+    vcsBrowser: https://github.com/cucumber/gherkin-cli
 
   maintainers:
     - mpkorstanje
@@ -26,17 +26,17 @@ project:
   authors:
     - M.P. Korstanje
   license: MIT AND Apache-2.0 AND (GPL-2.0 WITH Classpath-exception-2.0)
-  inceptionYear: '2025'
+  inceptionYear: '2027'
   stereotype: CLI
   tags:
     - 'cucumber'
-    - 'messages'
+    - 'gherkin'
     - 'cli'
   languages:
     java:
       # Note: Duplicated from pom.xml
-      mainClass: io.cucumber.messages.cli.CucumberMessagesCli
-      mainModule: io.cucumber.messages.cli
+      mainClass: io.cucumber.gherkin.cli.CucumberGherkinCli
+      mainModule: io.cucumber.gherkin.cli
 
 environment:
   properties:
@@ -46,26 +46,26 @@ environment:
 
 assemble:
   javaArchive:
-    cucumber-messages:
+    gherkin:
       active: ALWAYS
       formats:
         - TAR_GZ
       mainJar:
-        path: 'target/messages-cli-{{projectVersion}}.jar'
+        path: 'target/gherkin-{{projectVersion}}.jar'
       jars:
         - pattern: 'target/dependency/*.jar'
       artifacts:
-        - path: 'target/messages-cli_completion'
-          transform: 'bin/cucumber-messages_completion'
+        - path: 'target/gherkin_completion'
+          transform: 'bin/gherkin_completion'
         - path: LICENSE
       fileSets:
         - input: target/license
 
   jlink:
-    cucumber-messages-standalone:
+    gherkin-standalone:
       active: ALWAYS
       imageName: '{{distributionName}}-{{projectVersion}}'
-      executable: cucumber-messages
+      executable: gherkin
       targetJdks:
         - path: '{{jdkPathPrefix}}/temurin-21-linux-x86_64/{{jdkFilePrefix}}'
           platform: linux-x86_64
@@ -80,17 +80,17 @@ assemble:
       # Workaround, jreleaser generates but doesn't copy the launcher scripts
       # Custom launcher scripts are needed to follow symlinks (e.g. homebrew)
       artifacts:
-        - path: '{{assemblyDir}}/{{distributionName}}/jlink/inputs/bin/cucumber-messages'
-          transform: 'bin/cucumber-messages'
-        - path: '{{assemblyDir}}/{{distributionName}}/jlink/inputs/bin/cucumber-messages.bat'
-          transform: 'bin/cucumber-messages.bat'
-        - path: 'target/messages-cli_completion'
-          transform: 'bin/cucumber-messages_completion'
+        - path: '{{assemblyDir}}/{{distributionName}}/jlink/inputs/bin/gherkin'
+          transform: 'bin/gherkin'
+        - path: '{{assemblyDir}}/{{distributionName}}/jlink/inputs/bin/gherkin.bat'
+          transform: 'bin/gherkin.bat'
+        - path: 'target/gherkin_completion'
+          transform: 'bin/gherkin_completion'
         - path: LICENSE
       fileSets:
         - input: target/license
       mainJar:
-        path: 'target/messages-cli-{{projectVersion}}.jar'
+        path: 'target/gherkin-{{projectVersion}}.jar'
       jars:
         - pattern: 'target/dependency/*.jar'
       jdeps:
@@ -101,7 +101,7 @@ release:
   github:
     enabled: true
     owner: cucumber
-    name: messages-cli
+    name: gherkin
     # Builds are triggered on tags.
     skipTag: true
     update:
@@ -111,7 +111,7 @@ release:
       enabled: false
 
 distributions:
-  cucumber-messages:
+  gherkin:
     snap:
       active: ALWAYS
       base: core24
@@ -119,19 +119,19 @@ distributions:
         - home
       repository:
         active: RELEASE
-        name: messages-cli-snap
-      packageName: cucumber-messages
+        name: gherkin-snap
+      packageName: gherkin
       remoteBuild: true
-  cucumber-messages-standalone:
+  gherkin-standalone:
     brew:
       active: ALWAYS
-      formulaName: cucumber-messages
+      formulaName: gherkin
       multiPlatform: true
       repository:
         active: RELEASE
     chocolatey:
       active: ALWAYS
-      packageName: cucumber-messages
+      packageName: gherkin
       iconUrl: https://cucumber.io/img/logo.svg
       repository:
         active: RELEASE
