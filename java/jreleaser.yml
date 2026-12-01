@@ -47,12 +47,12 @@ assemble:
       formats:
         - TAR_GZ
       mainJar:
-        path: 'target/gherkin-{{projectVersion}}.jar'
+        path: 'target/gherkin-cli-{{projectVersion}}.jar'
       jars:
         - pattern: 'target/dependency/*.jar'
       artifacts:
-        - path: 'target/gherkin_completion'
-          transform: 'bin/gherkin_completion'
+        - path: 'target/gherkin-cli_completion'
+          transform: 'bin/gherkin-cli_completion'
         - path: LICENSE
       fileSets:
         - input: target/license
@@ -80,13 +80,13 @@ assemble:
           transform: 'bin/gherkin'
         - path: '{{assemblyDir}}/{{distributionName}}/jlink/inputs/bin/gherkin.bat'
           transform: 'bin/gherkin.bat'
-        - path: 'target/gherkin_completion'
-          transform: 'bin/gherkin_completion'
+        - path: 'target/gherkin-cli_completion'
+          transform: 'bin/gherkin-cli_completion'
         - path: LICENSE
       fileSets:
         - input: target/license
       mainJar:
-        path: 'target/gherkin-{{projectVersion}}.jar'
+        path: 'target/gherkin-cli-{{projectVersion}}.jar'
       jars:
         - pattern: 'target/dependency/*.jar'
       jdeps:
