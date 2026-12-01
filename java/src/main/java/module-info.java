@@ -1,4 +1,4 @@
-module io.cucumber.messages.cli {
+module io.cucumber.gherkin.cli {
     requires com.fasterxml.jackson.annotation;
     requires info.picocli;
     requires io.cucumber.gherkin;
