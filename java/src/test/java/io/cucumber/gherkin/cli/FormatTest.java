@@ -89,7 +89,7 @@ class FormatTest {
             assertAll(
                     () -> assertThat(exitCode).isEqualTo(1),
                     () -> assertThat(out.toString(UTF_8)).isEmpty(),
-                    () -> assertThat(err.toString()).startsWith("'system-in' was not a valid feature file"));
+                    () -> assertThat(err.toString()).startsWith("system-in: was not a valid feature file"));
         }
     }
 
@@ -98,6 +98,18 @@ class FormatTest {
 
         @TempDir
         Path tmp;
+
+        @Test
+        void none() {
+            var feature = tmp.resolve(minimalFeature.getFileName());
+
+            var exitCode = cmd.execute("format", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isEqualTo(1),
+                    () -> assertThat(feature).doesNotExist(),
+                    () -> assertThat(err.toString()).startsWith("%s: does not exist".formatted(feature)));
+        }
 
         @Test
         void minimal() throws Exception {
@@ -115,7 +127,7 @@ class FormatTest {
         @Test
         void unformatted() throws Exception {
             var feature = tmp.resolve(unformattedFeature.getFileName());
-            Files.copy(minimalFeature, feature);
+            Files.copy(unformattedFeature, feature);
 
             var exitCode = cmd.execute("format", feature.toString());
 
@@ -136,7 +148,122 @@ class FormatTest {
                     () -> assertThat(exitCode).isEqualTo(1),
                     () -> assertThat(out.toString(UTF_8)).isEmpty(),
                     () -> assertThat(feature).hasSameBinaryContentAs(invalidFeature),
-                    () -> assertThat(err.toString()).startsWith("'%s' was not a valid feature file".formatted(feature)));
+                    () -> assertThat(err.toString()).startsWith("%s: was not a valid feature file".formatted(feature)));
+        }
+    }
+
+    @Nested
+    class FormatMultipleFiles {
+
+        @TempDir
+        Path tmp;
+
+        @Test
+        void none() {
+            var exitCode = cmd.execute("format", tmp.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void files() throws Exception {
+            var a = tmp.resolve("a.feature");
+            Files.copy(minimalFeature, a);
+
+            var b = tmp.resolve("b.feature");
+            Files.copy(minimalFeature, b);
+
+            var exitCode = cmd.execute("format", a.toString(), b.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(a).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(b).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void directory() throws Exception {
+            var a = tmp.resolve("a.feature");
+            Files.copy(minimalFeature, a);
+
+            var b = tmp.resolve("b.feature");
+            Files.copy(minimalFeature, b);
+
+            var exitCode = cmd.execute("format", tmp.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(a).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(b).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void mixed() throws Exception {
+            var a = tmp.resolve("a.feature");
+            Files.copy(minimalFeature, a);
+
+            var b = tmp.resolve("b.txt");
+            var contents = "hello world";
+            Files.writeString(b, contents);
+
+            var exitCode = cmd.execute("format", tmp.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(a).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(b).content().isEqualTo(contents),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+    }
+
+    @Nested
+    class Check {
+
+        @TempDir
+        Path tmp;
+
+        @Test
+        void minimal() throws Exception {
+            var feature = tmp.resolve(minimalFeature.getFileName());
+            Files.copy(minimalFeature, feature);
+
+            var exitCode = cmd.execute("format", "--check", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(feature).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void unformatted() throws Exception {
+            var feature = tmp.resolve(unformattedFeature.getFileName());
+            Files.copy(unformattedFeature, feature);
+
+            var exitCode = cmd.execute("format", "--check", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isEqualTo(1),
+                    () -> assertThat(feature).hasSameBinaryContentAs(unformattedFeature),
+                    () -> assertThat(err.toString()).startsWith("%s: was not properly formatted".formatted(feature)));
+        }
+
+        @Test
+        void invalid() throws Exception {
+            var feature = tmp.resolve(invalidFeature.getFileName());
+            Files.copy(invalidFeature, feature);
+
+            var exitCode = cmd.execute("format", "--check", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isEqualTo(1),
+                    () -> assertThat(out.toString(UTF_8)).isEmpty(),
+                    () -> assertThat(feature).hasSameBinaryContentAs(invalidFeature),
+                    () -> assertThat(err.toString()).startsWith("%s: was not a valid feature file".formatted(feature)));
         }
     }
 }

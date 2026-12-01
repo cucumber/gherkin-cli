@@ -3,11 +3,10 @@ package io.cucumber.gherkin.cli;
 import io.cucumber.gherkin.GherkinDocumentParser;
 import io.cucumber.gherkin.ParserException;
 import io.cucumber.gherkin.SourceParser;
-import io.cucumber.gherkin.cli.FormatCommand.FormatOperation.FileFormatOperation;
-import io.cucumber.gherkin.cli.FormatCommand.FormatOperation.IOFormatOperation;
+import io.cucumber.gherkin.cli.FormatCommand.FormatTask.FileFormatTask;
+import io.cucumber.gherkin.cli.FormatCommand.FormatTask.IOFormatTask;
 import io.cucumber.gherkin.formatter.GherkinDocumentFormatter;
 import io.cucumber.messages.types.GherkinDocument;
-import io.cucumber.messages.types.Source;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -19,134 +18,253 @@ import picocli.CommandLine.Spec;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
+import java.nio.file.FileVisitor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+import static java.nio.file.Files.isDirectory;
+import static java.nio.file.Files.newOutputStream;
+import static java.util.Collections.emptyList;
 
 @Command(
         name = "format",
-        description = "Formats Gherkin documents",
+        description = "Format Gherkin documents.",
         mixinStandardHelpOptions = true
 )
 final class FormatCommand implements Callable<Integer> {
 
+    @Spec
+    private CommandSpec spec;
+
     @Parameters(
+            arity = "0..*",
             index = "0",
             paramLabel = "files",
-            description = "The input files containing Gherkin Documents"
+            description = "The input files and or directories containing Gherkin documents." +
+                    "Only files in directories ending with .feature are reformatted." +
+                    "Explicitly provided files are always formatted."
     )
     private @Nullable List<Path> files;
 
     @Option(
             names = "--check",
-            arity = "0..1",
-            description = ""
+            arity = "0",
+            description = "Check if reformatting would occur without making changes." +
+                    "The command will return exit code 1."
     )
-    private boolean check = false;
+    private boolean check;
 
     @Override
     public Integer call() {
+        var executor = new Executor();
+        return formatTasks().stream()
+                .mapToInt(executor::execute)
+                .max()
+                .orElse(0);
+    }
 
+    private List<FormatTask> formatTasks() {
+        if (files == null) {
+            return List.of(new IOFormatTask());
+        }
 
+        return files().stream()
+                .flatMap(this::collectFiles)
+                .distinct()
+                .map(file -> (FormatTask) new FileFormatTask(file))
+                .toList();
+    }
 
+    private Stream<Path> collectFiles(Path file) {
+        if (!Files.exists(file)) {
+            throw new RuntimeException(file + ": does not exist");
+        } else if (isDirectory(file)) {
+            return find(file, FormatCommand::isFeatureFile);
+        } else {
+            return Stream.of(file);
+        }
+    }
 
-        var documentParser = GherkinDocumentParser.builder().build();
-        var formatter = GherkinDocumentFormatter.builder().build();
+    private List<Path> files() {
+        if (files == null) {
+            return emptyList();
+        }
+        return files;
+    }
 
-        for (FormatOperation formatOperation : formatOperations()) {
+    private static Stream<Path> find(Path file, Predicate<Path> filter) {
+        var found = new ArrayList<Path>();
+        try {
+            Files.walkFileTree(file, new FileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    if (filter.test(file)) {
+                        found.add(file);
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException exc) {
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            throw new RuntimeException("Could not read files in '%s'".formatted(file), e);
+        }
+        return found.stream();
+    }
+
+    private void logNotPropertyFormatted(String sourceName) {
+        CommandLine cmd = spec.commandLine();
+        cmd.getErr().println(cmd.getColorScheme().errorText(sourceName + ": was not properly formatted"));
+    }
+
+    private void logNotAValidFeature(String sourceName) {
+        CommandLine cmd = spec.commandLine();
+        cmd.getErr().println(cmd.getColorScheme().errorText(sourceName + ": was not a valid feature file"));
+    }
+
+    private void logCouldNotWrite(String sourceName) {
+        CommandLine cmd = spec.commandLine();
+        cmd.getErr().println(cmd.getColorScheme().errorText(sourceName + ": could not write formatted feature to file"));
+    }
+
+    private static boolean isFeatureFile(Path path) {
+        return path.getFileName().endsWith(".feature");
+    }
+
+    private final class Executor {
+        private final SourceParser sourceParser;
+        private final GherkinDocumentParser gherkinDocumentParser;
+        private final GherkinDocumentFormatter gherkinDocumentFormatter;
+
+        private Executor() {
+            this.sourceParser = SourceParser.builder().build();
+            this.gherkinDocumentParser = GherkinDocumentParser.builder().build();
+            this.gherkinDocumentFormatter = GherkinDocumentFormatter.builder().build();
+        }
+
+        int execute(FormatTask operation) {
             try {
-                var source = formatOperation.source();
-                var document = documentParser.parse(source);
+                byte[] source = operation.source();
+                var document = parse(operation.uri(), source);
+                byte[] formatted = format(document);
+                boolean changed = !Arrays.equals(formatted, source);
                 if (check) {
-                    var output = new ByteArrayOutputStream();
-                    formatter.formatTo(document, output);
-                    if (source.getData().equals(output.toString(StandardCharsets.UTF_8))) {
+                    if (changed) {
+                        logNotPropertyFormatted(operation.name());
                         return 1;
                     }
                 } else {
-                    formatter.formatTo(document, formatOperation.destination());
+                    if (changed || operation instanceof IOFormatTask) {
+                        try (var out = operation.destination()) {
+                            out.write(formatted);
+                        }
+                    }
                 }
-
             } catch (ParserException e) {
-                throw new RuntimeException("'%s' was not a valid feature file\n%s".formatted(formatOperation.sourceName(), e.getMessage()));
+                logNotAValidFeature(operation.name());
+                return 1;
+            } catch (IOException e) {
+                logCouldNotWrite(operation.name());
+                return 1;
             }
+            return 0;
         }
-        return 0;
+
+        private GherkinDocument parse(String uri, byte[] sourceBytes) throws ParserException {
+            var source = sourceParser.parse(uri, sourceBytes);
+            return gherkinDocumentParser.parse(source);
+        }
+
+        private byte[] format(GherkinDocument document) {
+            var output = new ByteArrayOutputStream();
+            gherkinDocumentFormatter.formatTo(document, output);
+            return output.toByteArray();
+        }
     }
 
+    sealed interface FormatTask {
 
-    private List<FormatOperation> formatOperations() {
-        var sourceParser = SourceParser.builder().build();
-        if (files == null) {
-            return List.of(new IOFormatOperation(sourceParser));
-        }
-        return files.stream().map(file -> {
-            if (!Files.exists(file)) {
-                throw new RuntimeException("File '%s' does not exist".formatted(file));
-            }
-            return (FormatOperation) new FileFormatOperation(sourceParser, file);
-        }).toList();
-    }
+        String uri();
 
-    sealed interface FormatOperation {
+        String name();
 
-        String sourceName();
-
-        Source source();
+        byte[] source();
 
         OutputStream destination();
 
-        final class IOFormatOperation implements FormatOperation {
-            private final SourceParser sourceParser;
+        final class IOFormatTask implements FormatTask {
 
-            public IOFormatOperation(SourceParser sourceParser) {
-                this.sourceParser = sourceParser;
+            private final String uri = "gherkin-document:" + UUID.randomUUID();
+
+            @Override
+            public String uri() {
+                return uri;
             }
 
             @Override
-            public String sourceName() {
+            public String name() {
                 return "system-in";
             }
 
             @Override
-            public Source source() {
+            public byte[] source() {
                 try {
-                    // Randomly generated id, should work fine here.
-                    var uri = "gherkin-document:" + UUID.randomUUID();
-                    return sourceParser.parse(uri, System.in);
+                    return System.in.readAllBytes();
                 } catch (IOException e) {
-                    throw new RuntimeException("Could not read '%s'".formatted(sourceName()), e);
+                    throw new RuntimeException("Could not read '%s'".formatted(name()), e);
                 }
             }
 
             @Override
             public OutputStream destination() {
-                return System.out;
+                return new NonClosingOutputStream(System.out);
             }
         }
 
-        final class FileFormatOperation implements FormatOperation {
-            private final SourceParser sourceParser;
+        final class FileFormatTask implements FormatTask {
             private final Path file;
 
-            public FileFormatOperation(SourceParser sourceParser, Path file) {
-                this.sourceParser = sourceParser;
+            FileFormatTask(Path file) {
                 this.file = file;
             }
 
             @Override
-            public String sourceName() {
+            public String uri() {
+                return file.toUri().toString();
+            }
+
+            @Override
+            public String name() {
                 return file.toString();
             }
 
             @Override
-            public Source source() {
+            public byte[] source() {
                 try {
-                    return sourceParser.parse(file);
+                    return Files.readAllBytes(file);
                 } catch (IOException e) {
                     throw new RuntimeException("Could not read '%s'".formatted(file), e);
                 }
@@ -155,12 +273,11 @@ final class FormatCommand implements Callable<Integer> {
             @Override
             public OutputStream destination() {
                 try {
-                    return Files.newOutputStream(file, StandardOpenOption.TRUNCATE_EXISTING);
+                    return newOutputStream(file, StandardOpenOption.TRUNCATE_EXISTING);
                 } catch (IOException e) {
                     throw new RuntimeException("Could not open '%s' for writing".formatted(file.toUri()), e);
                 }
             }
         }
     }
-
 }

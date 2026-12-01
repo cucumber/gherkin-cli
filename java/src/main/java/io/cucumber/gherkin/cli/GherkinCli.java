@@ -9,9 +9,8 @@ import picocli.CommandLine.Command;
         headerHeading = "Work with Gherkin\n",
         versionProvider = VersionProvider.class,
         subcommands = {
+                ParseCommand.class,
                 FormatCommand.class
-                // TODO: parse
-
         }
 )
 final class GherkinCli {
