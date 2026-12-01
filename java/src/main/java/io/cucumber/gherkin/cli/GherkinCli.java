@@ -9,13 +9,14 @@ import picocli.CommandLine.Command;
         headerHeading = "Work with Gherkin\n",
         versionProvider = VersionProvider.class,
         subcommands = {
-            // TODO: parse
-            // TODO: format json|feature
+                FormatCommand.class
+                // TODO: parse
+
         }
 )
 final class GherkinCli {
 
-    private GherkinCli(){
+    private GherkinCli() {
         /* no-op */
     }
 
@@ -27,6 +28,7 @@ final class GherkinCli {
 
     @SuppressWarnings("InstantiationOfUtilityClass")
     static CommandLine createCommandLine() {
-        return new CommandLine(new GherkinCli());
+        return new CommandLine(new GherkinCli())
+                .setExecutionExceptionHandler(new PrintExceptionMessageHandler());
     }
 }

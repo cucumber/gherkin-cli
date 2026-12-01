@@ -1,0 +1,142 @@
+package io.cucumber.gherkin.cli;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import picocli.CommandLine;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.nio.file.Files.newInputStream;
+import static java.nio.file.Files.readString;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+class FormatTest {
+
+    static final Path minimalFeature = Paths.get("../testdata/src/minimal.feature");
+    static final Path invalidFeature = Paths.get("../testdata/src/invalid.feature");
+    static final Path unformattedFeature = Paths.get("../testdata/src/minimal-unformatted.feature");
+
+    final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    final StringWriter err = new StringWriter();
+
+    CommandLine cmd;
+    InputStream originalSystemIn;
+    PrintStream originalSystemOut;
+
+    @BeforeEach
+    void setup() {
+        cmd = GherkinCli.createCommandLine();
+        // TODO: Use mocking, but has wrong type. Ask pico CLI for mock with PrintStream.
+        originalSystemIn = System.in;
+        originalSystemOut = System.out;
+        System.setOut(new PrintStream(out));
+        cmd.setErr(new PrintWriter(err));
+    }
+
+    @AfterEach
+    void cleanup() {
+        System.setIn(originalSystemIn);
+        System.setOut(originalSystemOut);
+    }
+
+    @Test
+    void help() {
+        int exitCode = cmd.execute("format", "--help");
+        assertThat(exitCode).isZero();
+    }
+
+    @Nested
+    class FormatSystemIn {
+
+        @Test
+        void minimal() throws Exception {
+            System.setIn(newInputStream(minimalFeature));
+            var exitCode = cmd.execute("format");
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(out.toString(UTF_8))
+                            .isEqualTo(readString(minimalFeature)),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void unformatted() throws Exception {
+            System.setIn(newInputStream(unformattedFeature));
+            var exitCode = cmd.execute("format");
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(out.toString(UTF_8))
+                            .isEqualTo(readString(minimalFeature)),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void invalid() throws Exception {
+            System.setIn(newInputStream(invalidFeature));
+            var exitCode = cmd.execute("format");
+            assertAll(
+                    () -> assertThat(exitCode).isEqualTo(1),
+                    () -> assertThat(out.toString(UTF_8)).isEmpty(),
+                    () -> assertThat(err.toString()).startsWith("'system-in' was not a valid feature file"));
+        }
+    }
+
+    @Nested
+    class FormatInPlace {
+
+        @TempDir
+        Path tmp;
+
+        @Test
+        void minimal() throws Exception {
+            var feature = tmp.resolve(minimalFeature.getFileName());
+            Files.copy(minimalFeature, feature);
+
+            var exitCode = cmd.execute("format", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(feature).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void unformatted() throws Exception {
+            var feature = tmp.resolve(unformattedFeature.getFileName());
+            Files.copy(minimalFeature, feature);
+
+            var exitCode = cmd.execute("format", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(feature).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void invalid() throws Exception {
+            var feature = tmp.resolve(invalidFeature.getFileName());
+            Files.copy(invalidFeature, feature);
+
+            var exitCode = cmd.execute("format", feature.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isEqualTo(1),
+                    () -> assertThat(out.toString(UTF_8)).isEmpty(),
+                    () -> assertThat(feature).hasSameBinaryContentAs(invalidFeature),
+                    () -> assertThat(err.toString()).startsWith("'%s' was not a valid feature file".formatted(feature)));
+        }
+    }
+}
