@@ -6,6 +6,14 @@ Commandline interface to work with Gherkin documents.
 
 See: `gherkin --help`
 
+### Format
+
+See: `gherkin format --help`
+
+Use `gherkin format path/to/example.feature` to format a single feature file or
+use `gherkin format path/to/features` to format a whole directory. The `--check`
+option can be used check the expected output.
+
 ## Installation
 
 You can install `gherkin` using the package manager of your choice:
