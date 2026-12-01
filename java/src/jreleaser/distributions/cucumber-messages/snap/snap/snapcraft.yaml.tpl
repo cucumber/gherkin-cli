@@ -1,6 +1,6 @@
 # {{jreleaserCreationStamp}}
 name: {{snapPackageName}}
-title: Cucumber Messages CLI
+title: Gherkin CLI
 version: "{{projectVersion}}"
 summary: {{projectDescription}}
 description: {{projectLongDescription}}
@@ -96,8 +96,8 @@ parts:
     source-checksum: sha256/{{distributionChecksumSha256}}
     override-build: |
       jlink \
-        --add-modules io.cucumber.messages.cli \
-        --launcher gherkin-cli=io.cucumber.messages.cli/io.cucumber.gherkin.cli.GherkinCli \
+        --add-modules io.cucumber.gherkin.cli \
+        --launcher gherkin-cli=io.cucumber.gherkin.cli/io.cucumber.gherkin.cli.GherkinCli \
         --no-man-pages \
         --no-header-files \
         --strip-debug \
