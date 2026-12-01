@@ -97,14 +97,14 @@ parts:
     override-build: |
       jlink \
         --add-modules io.cucumber.messages.cli \
-        --launcher cucumber-messages=io.cucumber.messages.cli/io.cucumber.gherkin.cli.GherkinCli \
+        --launcher gherkin-cli=io.cucumber.messages.cli/io.cucumber.gherkin.cli.GherkinCli \
         --no-man-pages \
         --no-header-files \
         --strip-debug \
         --module-path lib \
         --output working-dir
       cp -r working-dir/* $CRAFT_PART_INSTALL
-      cp bin/cucumber-messages_completion $CRAFT_PART_INSTALL/bin
+      cp bin/gherkin-cli_completion $CRAFT_PART_INSTALL/bin
     build-packages:
       - openjdk-{{distributionJavaVersion}}-jdk
 
