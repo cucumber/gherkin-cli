@@ -66,7 +66,7 @@ final class FormatCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        var executor = new Executor();
+        var executor = new FormatTaskExecutor();
         return formatTasks().stream()
                 .mapToInt(executor::execute)
                 .max()
@@ -113,7 +113,7 @@ final class FormatCommand implements Callable<Integer> {
 
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                    if (filter.test(file)) {
+                    if (attrs.isRegularFile() &&  filter.test(file)) {
                         found.add(file);
                     }
                     return FileVisitResult.CONTINUE;
@@ -151,43 +151,44 @@ final class FormatCommand implements Callable<Integer> {
     }
 
     private static boolean isFeatureFile(Path path) {
-        return path.getFileName().endsWith(".feature");
+        return path.getFileName().toString().endsWith(".feature");
     }
 
-    private final class Executor {
+    private final class FormatTaskExecutor {
         private final SourceParser sourceParser;
         private final GherkinDocumentParser gherkinDocumentParser;
         private final GherkinDocumentFormatter gherkinDocumentFormatter;
 
-        private Executor() {
+        private FormatTaskExecutor() {
             this.sourceParser = SourceParser.builder().build();
             this.gherkinDocumentParser = GherkinDocumentParser.builder().build();
             this.gherkinDocumentFormatter = GherkinDocumentFormatter.builder().build();
         }
 
-        int execute(FormatTask operation) {
+        int execute(FormatTask formatTask) {
             try {
-                byte[] source = operation.source();
-                var document = parse(operation.uri(), source);
+                byte[] source = formatTask.source();
+                var document = parse(formatTask.uri(), source);
                 byte[] formatted = format(document);
                 boolean changed = !Arrays.equals(formatted, source);
                 if (check) {
                     if (changed) {
-                        logNotPropertyFormatted(operation.name());
+                        logNotPropertyFormatted(formatTask.name());
                         return 1;
                     }
                 } else {
-                    if (changed || operation instanceof IOFormatTask) {
-                        try (var out = operation.destination()) {
+                    // Always write to standard out.
+                    if (changed || formatTask instanceof IOFormatTask) {
+                        try (var out = formatTask.destination()) {
                             out.write(formatted);
                         }
                     }
                 }
             } catch (ParserException e) {
-                logNotAValidFeature(operation.name());
+                logNotAValidFeature(formatTask.name());
                 return 1;
             } catch (IOException e) {
-                logCouldNotWrite(operation.name());
+                logCouldNotWrite(formatTask.name());
                 return 1;
             }
             return 0;
@@ -217,6 +218,7 @@ final class FormatCommand implements Callable<Integer> {
 
         final class IOFormatTask implements FormatTask {
 
+            // Gherkin documents must have a uri, a random one will do.
             private final String uri = "gherkin-document:" + UUID.randomUUID();
 
             @Override

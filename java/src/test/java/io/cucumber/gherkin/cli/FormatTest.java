@@ -31,6 +31,9 @@ class FormatTest {
     final ByteArrayOutputStream out = new ByteArrayOutputStream();
     final StringWriter err = new StringWriter();
 
+    @TempDir
+    Path tmp;
+
     CommandLine cmd;
     InputStream originalSystemIn;
     PrintStream originalSystemOut;
@@ -61,7 +64,7 @@ class FormatTest {
     class FormatSystemIn {
 
         @Test
-        void minimal() throws Exception {
+        void formatted() throws Exception {
             System.setIn(newInputStream(minimalFeature));
             var exitCode = cmd.execute("format");
             assertAll(
@@ -96,9 +99,6 @@ class FormatTest {
     @Nested
     class FormatInPlace {
 
-        @TempDir
-        Path tmp;
-
         @Test
         void none() {
             var feature = tmp.resolve(minimalFeature.getFileName());
@@ -112,7 +112,7 @@ class FormatTest {
         }
 
         @Test
-        void minimal() throws Exception {
+        void formatted() throws Exception {
             var feature = tmp.resolve(minimalFeature.getFileName());
             Files.copy(minimalFeature, feature);
 
@@ -153,27 +153,15 @@ class FormatTest {
     }
 
     @Nested
-    class FormatMultipleFiles {
-
-        @TempDir
-        Path tmp;
-
-        @Test
-        void none() {
-            var exitCode = cmd.execute("format", tmp.toString());
-
-            assertAll(
-                    () -> assertThat(exitCode).isZero(),
-                    () -> assertThat(err.toString()).isEmpty());
-        }
+    class MultipleArguments {
 
         @Test
         void files() throws Exception {
             var a = tmp.resolve("a.feature");
-            Files.copy(minimalFeature, a);
+            Files.copy(unformattedFeature, a);
 
             var b = tmp.resolve("b.feature");
-            Files.copy(minimalFeature, b);
+            Files.copy(unformattedFeature, b);
 
             var exitCode = cmd.execute("format", a.toString(), b.toString());
 
@@ -185,12 +173,47 @@ class FormatTest {
         }
 
         @Test
-        void directory() throws Exception {
+        void directories() throws Exception {
+            var a = tmp.resolve("a");
+            Files.createDirectory(a);
+            var b = a.resolve("b.feature");
+            Files.copy(unformattedFeature, b);
+
+            var c = tmp.resolve("c");
+            Files.createDirectory(c);
+            var d = a.resolve("d.feature");
+            Files.copy(unformattedFeature, d);
+
+            var exitCode = cmd.execute("format", a.toString(), c.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(b).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(d).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+    }
+
+    @Nested
+    class FormatDirectories {
+
+        @Test
+        void empty() {
+            var exitCode = cmd.execute("format", tmp.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void files() throws Exception {
             var a = tmp.resolve("a.feature");
-            Files.copy(minimalFeature, a);
+            Files.copy(unformattedFeature, a);
 
             var b = tmp.resolve("b.feature");
-            Files.copy(minimalFeature, b);
+            Files.copy(unformattedFeature, b);
 
             var exitCode = cmd.execute("format", tmp.toString());
 
@@ -198,6 +221,40 @@ class FormatTest {
                     () -> assertThat(exitCode).isZero(),
                     () -> assertThat(a).hasSameBinaryContentAs(minimalFeature),
                     () -> assertThat(b).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(err.toString()).isEmpty());
+        }
+
+        @Test
+        void nestedDirectories() throws Exception {
+            var a = tmp.resolve("a.feature");
+            Files.copy(unformattedFeature, a);
+            var b = tmp.resolve("b.feature");
+            Files.copy(unformattedFeature, b);
+
+            var c = tmp.resolve("c");
+            Files.createDirectory(c);
+            var d = c.resolve("d.feature");
+            Files.copy(unformattedFeature, d);
+            var e = c.resolve("e.feature");
+            Files.copy(unformattedFeature, e);
+
+            var f = c.resolve("f");
+            Files.createDirectory(f);
+            var g = f.resolve("g.feature");
+            Files.copy(unformattedFeature, g);
+            var h = f.resolve("h.feature");
+            Files.copy(unformattedFeature, h);
+
+            var exitCode = cmd.execute("format", tmp.toString());
+
+            assertAll(
+                    () -> assertThat(exitCode).isZero(),
+                    () -> assertThat(a).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(b).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(d).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(e).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(g).hasSameBinaryContentAs(minimalFeature),
+                    () -> assertThat(h).hasSameBinaryContentAs(minimalFeature),
                     () -> assertThat(err.toString()).isEmpty());
         }
 
@@ -222,9 +279,6 @@ class FormatTest {
 
     @Nested
     class Check {
-
-        @TempDir
-        Path tmp;
 
         @Test
         void minimal() throws Exception {
