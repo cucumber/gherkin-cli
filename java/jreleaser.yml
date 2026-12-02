@@ -31,7 +31,7 @@ project:
   languages:
     java:
       # Note: Duplicated from pom.xml
-      mainClass: io.cucumber.gherkin.cli.CucumberGherkinCli
+      mainClass: io.cucumber.gherkin.cli.GherkinCli
       mainModule: io.cucumber.gherkin.cli
 
 environment:
