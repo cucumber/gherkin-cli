@@ -18,23 +18,15 @@ import picocli.CommandLine.Spec;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.file.FileVisitResult;
-import java.nio.file.FileVisitor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.function.Predicate;
-import java.util.stream.Stream;
 
-import static java.nio.file.Files.isDirectory;
 import static java.nio.file.Files.newOutputStream;
-import static java.util.Collections.emptyList;
 
 @Command(
         name = "format",
@@ -77,63 +69,11 @@ final class FormatCommand implements Callable<Integer> {
         if (files == null) {
             return List.of(new IOFormatTask());
         }
-
-        return files().stream()
-                .flatMap(this::collectFiles)
-                .distinct()
+        return FileUtils.findFiles(files, FileUtils::isFeatureFile)
                 .map(file -> (FormatTask) new FileFormatTask(file))
                 .toList();
     }
 
-    private Stream<Path> collectFiles(Path file) {
-        if (!Files.exists(file)) {
-            throw new RuntimeException(file + ": does not exist");
-        } else if (isDirectory(file)) {
-            return find(file, FormatCommand::isFeatureFile);
-        } else {
-            return Stream.of(file);
-        }
-    }
-
-    private List<Path> files() {
-        if (files == null) {
-            return emptyList();
-        }
-        return files;
-    }
-
-    private static Stream<Path> find(Path file, Predicate<Path> filter) {
-        var found = new ArrayList<Path>();
-        try {
-            Files.walkFileTree(file, new FileVisitor<>() {
-                @Override
-                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                    return FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                    if (attrs.isRegularFile() &&  filter.test(file)) {
-                        found.add(file);
-                    }
-                    return FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult visitFileFailed(Path file, IOException exc) {
-                    return FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult postVisitDirectory(Path dir, IOException exc) {
-                    return FileVisitResult.CONTINUE;
-                }
-            });
-        } catch (IOException e) {
-            throw new RuntimeException("Could not read files in '%s'".formatted(file), e);
-        }
-        return found.stream();
-    }
 
     private void logNotPropertyFormatted(String sourceName) {
         CommandLine cmd = spec.commandLine();
@@ -150,11 +90,8 @@ final class FormatCommand implements Callable<Integer> {
         cmd.getErr().println(cmd.getColorScheme().errorText(sourceName + ": could not write formatted feature to file"));
     }
 
-    private static boolean isFeatureFile(Path path) {
-        return path.getFileName().toString().endsWith(".feature");
-    }
-
     private final class FormatTaskExecutor {
+
         private final SourceParser sourceParser;
         private final GherkinDocumentParser gherkinDocumentParser;
         private final GherkinDocumentFormatter gherkinDocumentFormatter;
@@ -165,30 +102,30 @@ final class FormatCommand implements Callable<Integer> {
             this.gherkinDocumentFormatter = GherkinDocumentFormatter.builder().build();
         }
 
-        int execute(FormatTask formatTask) {
+        int execute(FormatTask task) {
             try {
-                byte[] source = formatTask.source();
-                var document = parse(formatTask.uri(), source);
+                byte[] source = task.source();
+                var document = parse(task.uri(), source);
                 byte[] formatted = format(document);
                 boolean changed = !Arrays.equals(formatted, source);
                 if (check) {
                     if (changed) {
-                        logNotPropertyFormatted(formatTask.name());
+                        logNotPropertyFormatted(task.name());
                         return 1;
                     }
                 } else {
                     // Always write to standard out.
-                    if (changed || formatTask instanceof IOFormatTask) {
-                        try (var out = formatTask.destination()) {
+                    if (changed || task instanceof IOFormatTask) {
+                        try (var out = task.destination()) {
                             out.write(formatted);
                         }
                     }
                 }
             } catch (ParserException e) {
-                logNotAValidFeature(formatTask.name());
+                logNotAValidFeature(task.name());
                 return 1;
             } catch (IOException e) {
-                logCouldNotWrite(formatTask.name());
+                logCouldNotWrite(task.name());
                 return 1;
             }
             return 0;

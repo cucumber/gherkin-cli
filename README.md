@@ -6,6 +6,13 @@ Commandline interface to work with Gherkin documents.
 
 See: `gherkin --help`
 
+### Parse
+
+See: `gherkin parse --help`
+
+Use `gherkin parse path/to/example.feature` to parse a single feature file or
+use `gherkin parse path/to/features` to parse a whole directory.
+
 ### Format
 
 See: `gherkin format --help`

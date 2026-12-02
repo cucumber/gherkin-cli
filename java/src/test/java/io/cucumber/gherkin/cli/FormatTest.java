@@ -196,7 +196,7 @@ class FormatTest {
     }
 
     @Nested
-    class FormatDirectories {
+    class Directories {
 
         @Test
         void empty() {

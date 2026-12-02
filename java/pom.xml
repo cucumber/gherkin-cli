@@ -179,13 +179,13 @@
                         <configuration>
                             <rules>
                                 <rule>
-                                    <!-- Nearly all classes should be covered -->
+                                    <!-- All classes should be covered -->
                                     <element>BUNDLE</element>
                                     <limits>
                                         <limit>
                                             <counter>CLASS</counter>
                                             <value>MISSEDCOUNT</value>
-                                            <maximum>2</maximum>
+                                            <maximum>0</maximum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -196,7 +196,7 @@
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.71</minimum>
+                                            <minimum>0.78</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
