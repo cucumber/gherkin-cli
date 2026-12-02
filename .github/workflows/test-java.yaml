@@ -52,11 +52,11 @@ jobs:
         run: |
           # Test 
           ./target/jreleaser/assemble/gherkin-standalone/jlink/work-linux-x86_64/gherkin-*-linux-x86_64/bin/gherkin --help
-          ./target/jreleaser/assemble/gherkin-standalone/jlink/work-linux-x86_64/gherkin-*-linux-x86_64/bin/gherkin format ../testdata/src/minimal.ndjson
+          ./target/jreleaser/assemble/gherkin-standalone/jlink/work-linux-x86_64/gherkin-*-linux-x86_64/bin/gherkin format ../testdata/src/minimal.feature
         working-directory: java
 
       - name: JReleaser Assembly - Test Java Binary
         run: |
           ./target/jreleaser/assemble/gherkin/java-archive/work/gherkin-*-SNAPSHOT/bin/gherkin --help
-          ./target/jreleaser/assemble/gherkin/java-archive/work/gherkin-*-SNAPSHOT/bin/gherkin format ../testdata/src/minimal.ndjson
+          ./target/jreleaser/assemble/gherkin/java-archive/work/gherkin-*-SNAPSHOT/bin/gherkin format ../testdata/src/minimal.feature
         working-directory: java
