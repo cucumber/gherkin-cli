@@ -104,7 +104,7 @@ parts:
         --module-path lib \
         --output working-dir
       cp -r working-dir/* $CRAFT_PART_INSTALL
-      cp bin/gherkin-cli_completion $CRAFT_PART_INSTALL/bin
+      cp bin/gherkin_completion $CRAFT_PART_INSTALL/bin
     build-packages:
       - openjdk-{{distributionJavaVersion}}-jdk
 

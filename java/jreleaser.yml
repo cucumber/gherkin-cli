@@ -52,7 +52,7 @@ assemble:
         - pattern: 'target/dependency/*.jar'
       artifacts:
         - path: 'target/gherkin-cli_completion'
-          transform: 'bin/gherkin-cli_completion'
+          transform: 'bin/gherkin_completion'
         - path: LICENSE
       fileSets:
         - input: target/license
@@ -97,7 +97,7 @@ release:
   github:
     enabled: true
     owner: cucumber
-    name: gherkin
+    name: gherkin-cli
     # Builds are triggered on tags.
     skipTag: true
     update:
@@ -115,7 +115,7 @@ distributions:
         - home
       repository:
         active: RELEASE
-        name: gherkin-snap
+        name: gherkin-cli-snap
       packageName: gherkin
       remoteBuild: true
   gherkin-standalone:
