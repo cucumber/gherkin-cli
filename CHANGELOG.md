@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ## Changed
-- 
+- Upgrade to Java 25.
 
 ## Fixed
 - Fix Snap template name.

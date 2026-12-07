@@ -114,7 +114,7 @@ distributions:
       localPlugs:
         - home
       repository:
-        active: RELEASE
+        active: ALWAYS
         name: gherkin-cli-snap
       packageName: gherkin
       remoteBuild: true
@@ -124,13 +124,13 @@ distributions:
       formulaName: gherkin
       multiPlatform: true
       repository:
-        active: RELEASE
+        active: ALWAYS
     chocolatey:
       active: ALWAYS
       packageName: gherkin
       iconUrl: https://cucumber.io/img/logo.svg
       repository:
-        active: RELEASE
+        active: ALWAYS
         tagName: '{{chocolateyPackageName}}-{{tagName}}'
       remoteBuild: true
       skipTemplates:
