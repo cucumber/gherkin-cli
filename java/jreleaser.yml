@@ -37,7 +37,7 @@ project:
 environment:
   properties:
     jdkPathPrefix: 'target/jdks'
-    jdkFilePrefix: 'jdk-21+35'
+    jdkFilePrefix: 'jdk-25+36'
     assemblyDir: 'target/jreleaser/assemble'
 
 assemble:
@@ -63,15 +63,15 @@ assemble:
       imageName: '{{distributionName}}-{{projectVersion}}'
       executable: gherkin
       targetJdks:
-        - path: '{{jdkPathPrefix}}/temurin-21-linux-x86_64/{{jdkFilePrefix}}'
+        - path: '{{jdkPathPrefix}}/temurin-25-linux-x86_64/{{jdkFilePrefix}}'
           platform: linux-x86_64
-        - path: '{{jdkPathPrefix}}/temurin-21-linux-aarch64/{{jdkFilePrefix}}'
+        - path: '{{jdkPathPrefix}}/temurin-25-linux-aarch64/{{jdkFilePrefix}}'
           platform: linux-aarch_64
-        - path: '{{jdkPathPrefix}}/temurin-21-osx-x86_64/{{jdkFilePrefix}}/Contents/Home'
+        - path: '{{jdkPathPrefix}}/temurin-25-osx-x86_64/{{jdkFilePrefix}}/Contents/Home'
           platform: osx-x86_64
-        - path: '{{jdkPathPrefix}}/temurin-21-osx-aarch64/{{jdkFilePrefix}}/Contents/Home'
+        - path: '{{jdkPathPrefix}}/temurin-25-osx-aarch64/{{jdkFilePrefix}}/Contents/Home'
           platform: osx-aarch_64
-        - path: '{{jdkPathPrefix}}/temurin-21-windows-x86_64/{{jdkFilePrefix}}'
+        - path: '{{jdkPathPrefix}}/temurin-25-windows-x86_64/{{jdkFilePrefix}}'
           platform: windows-x86_64
       # Workaround, jreleaser generates but doesn't copy the launcher scripts
       # Custom launcher scripts are needed to follow symlinks (e.g. homebrew)
@@ -90,7 +90,7 @@ assemble:
       jars:
         - pattern: 'target/dependency/*.jar'
       jdeps:
-        multiRelease: '21'
+        multiRelease: '25'
         ignoreMissingDeps: true
 
 release:
@@ -136,5 +136,6 @@ distributions:
       skipTemplates:
         - .github/workflows/push.yml.tpl
         - .github/workflows/trigger.yml.tpl
+        - .github/workflows/choco.yml.tpl
 
 
