@@ -13,6 +13,8 @@ See: `gherkin parse --help`
 Use `gherkin parse path/to/example.feature` to parse a single feature file or
 use `gherkin parse path/to/features` to parse a whole directory.
 
+For more information see [`cucumber/gherkin`](https://github.com/cucumber/gherkin)
+
 ### Format
 
 See: `gherkin format --help`
@@ -20,6 +22,8 @@ See: `gherkin format --help`
 Use `gherkin format path/to/example.feature` to format a single feature file or
 use `gherkin format path/to/features` to format a whole directory. The `--check`
 option can be used check the expected output.
+
+For more information see [`cucumber/gherkin-formatter`](https://github.com/cucumber/gherkin-formatter)
 
 ## Installation
 
