@@ -9,9 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0] - 2026-12-08
 
-## Changed
+### Changed
+- Upgrade to Java 25.
 
-## Fixed
+### Fixed
+- Fix Snap template name.
+- Don't generate Choco templates for GitHub Actions.
 
 ## [0.1.2] - 2026-12-07
 ### Fixed
