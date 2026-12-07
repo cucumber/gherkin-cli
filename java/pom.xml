@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>gherkin-cli</artifactId>
-    <version>0.1.2</version>
+    <version>0.1.3-SNAPSHOT</version>
     <name>Gherkin CLI</name>
     <description>Commandline interface to work Gherkin documents</description>
     <inceptionYear>2026</inceptionYear>
@@ -22,7 +22,7 @@
         <app.main-class>io.cucumber.gherkin.cli.GherkinCli</app.main-class>
         <app.main-module>io.cucumber.gherkin.cli</app.main-module>
 
-        <project.build.outputTimestamp>1796681323</project.build.outputTimestamp>
+        <project.build.outputTimestamp>1796681327</project.build.outputTimestamp>
 
         <gherkin.version>43.1.0</gherkin.version>
         <gherkin-formatter.version>0.1.0</gherkin-formatter.version>
@@ -35,7 +35,7 @@
         <connection>scm:git:https://github.com/cucumber/gherkin-cli.git</connection>
         <developerConnection>scm:git:git@github.com:cucumber/gherkin-cli.git</developerConnection>
         <url>https://github.com/cucumber/gherkin-cli.git</url>
-        <tag>v0.1.2</tag>
+        <tag>HEAD</tag>
     </scm>
 
     <dependencyManagement>
